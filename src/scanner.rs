@@ -89,6 +89,17 @@ impl Scanner{
         self.tokens.push(token);
     }
 
+    /*
+     * I want the functionality to infer the type of token(kind) by looking forward to the next char
+     * in the case of a char that can be used for two different token kinds, like the equal char which
+     * starts at the beginning of a equal tokenkind for assignments and equal_equal for value comparison.
+     * the fn next_char() will help me look up the next char for such cases to infer the correct type.
+     */
+    fn next_char(&mut self) -> char{
+        let count = self.current() + 1;
+        self.source[count]
+    }
+
     pub fn scan_char(&mut self){
         while(!self.is_at_end()){
             let char = self.get_char();
@@ -104,7 +115,31 @@ impl Scanner{
                 ';' => self.add_token(TokenType::SEMICOLON, Some(";")),
                 '/' => self.add_token(TokenType::SLASH, Some("/")),
                 '*' => self.add_token(TokenType::STAR, Some("*")),
-                 _  => self.add_token(TokenType::EOF, Some("C")),
+                 '!'  =>{
+                     match self.next_char(){
+                         '=' => self.add_token(TokenType::BANG_EQUAL, Some("!=")),
+                         _ => self.add_token(TokenType::BANG, Some("!")),
+                     }
+                 },
+                 '=' =>{
+                     match self.next_char(){
+                         '=' => self.add_token(TokenType::EQUAL_EQUAL, Some("==")),
+                         _ => self.add_token(TokenType::EQUAL, Some("=")),
+                     }
+                 },
+                 '<' =>{
+                     match self.next_char(){
+                         '=' => self.add_token(TokenType::LESS_EQUAL, Some("<=")),
+                         _ => self.add_token(TokenType::LESS, Some("<")),
+                     }
+                 }
+                 '>' => {
+                     match self.next_char(){
+                         '=' => self.add_token(TokenType::GREATER_EQUAL, Some(">=")),
+                         _ => self.add_token(TokenType::GREATER, Some(">")),
+                     }
+                 },
+                 _ => invalid_token_err(),
             }
         }
     }
@@ -133,4 +168,9 @@ impl CharType for char{
     fn is_alphanumeric(c: char) -> bool{
         c.is_alphabetic() || c.is_numeric()
     }
+}
+
+
+fn invalid_token_err(){
+    eprintln!("Unexpected character input");
 }
