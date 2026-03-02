@@ -96,8 +96,13 @@ impl Scanner{
      * the fn next_char() will help me look up the next char for such cases to infer the correct type.
      */
     fn next_char(&mut self) -> char{
-        let count = self.current() + 1;
-        self.source[count]
+        if !self.is_at_end(){
+            let count = self.current();
+            self.source[count]
+        }else{
+            let count = self.current() -1;
+            self.source[count]
+        }
     }
 
     pub fn scan_char(&mut self){
