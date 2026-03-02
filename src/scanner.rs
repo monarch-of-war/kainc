@@ -10,6 +10,8 @@ pub enum TokenType{
     GREATER, GREATER_EQUAL,
     LESS, LESS_EQUAL,
 
+    //comments
+    COMMENT,
 
     // Literals.
     IDENTIFIER, STRING, NUMBER,
@@ -105,6 +107,18 @@ impl Scanner{
         }
     }
 
+    /*
+     * I add the peek function as is the practice of craftyourowninterpreter. Currently it performs
+     * the same function as next_char but I will use it latter when I add debug reporting with printing
+     * of the line where the character or token that is invalid is located.
+     */
+    fn peek(&mut self) -> char{
+        if self.is_at_end(){
+            return '\0';
+        }
+        return self.get_char();
+    }
+
     pub fn scan_char(&mut self){
         while(!self.is_at_end()){
             let char = self.get_char();
@@ -120,6 +134,11 @@ impl Scanner{
                 ';' => self.add_token(TokenType::SEMICOLON, Some(";")),
                 '/' => self.add_token(TokenType::SLASH, Some("/")),
                 '*' => self.add_token(TokenType::STAR, Some("*")),
+                '#' => {
+                    while !self.is_at_end() && self.peek() != '\n'{
+                        continue
+                    }
+                },
                  '!'  =>{
                      match self.next_char(){
                          '=' => self.add_token(TokenType::BANG_EQUAL, Some("!=")),
@@ -144,6 +163,10 @@ impl Scanner{
                          _ => self.add_token(TokenType::GREATER, Some(">")),
                      }
                  },
+                 /* skipping over some meaningless characters from the scanner source */
+                 ' ' => (),
+                 '\t' => (),
+                 '\r' => (),
                  _ => invalid_token_err(),
             }
         }
@@ -179,3 +202,11 @@ impl CharType for char{
 fn invalid_token_err(){
     eprintln!("Unexpected character input");
 }
+
+
+// impl Iterator for Scanner{
+//     type Item = Vec<char>;
+//     fn next(&mut self)-> Option<<Scanner as Iterator>::Item>{
+//         todo!()
+//     }
+// }
