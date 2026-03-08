@@ -214,25 +214,25 @@ impl Scanner{
                 },
                  '!'  =>{
                      match self.next_char(){
-                         '=' => self.add_token(TokenType::BANG_EQUAL, Some("!=")),
+                         '=' => {self.add_token(TokenType::BANG_EQUAL, Some("!=")); self.get_char();},
                          _ => self.add_token(TokenType::BANG, Some("!")),
                      }
                  },
                  '=' =>{
                      match self.next_char(){
-                         '=' => self.add_token(TokenType::EQUAL_EQUAL, Some("==")),
+                         '=' => {self.add_token(TokenType::EQUAL_EQUAL, Some("==")); self.get_char();},
                          _ => self.add_token(TokenType::EQUAL, Some("=")),
                      }
                  },
                  '<' =>{
                      match self.next_char(){
-                         '=' => self.add_token(TokenType::LESS_EQUAL, Some("<=")),
+                         '=' => {self.add_token(TokenType::LESS_EQUAL, Some("<=")); self.get_char();},
                          _ => self.add_token(TokenType::LESS, Some("<")),
                      }
                  }
                  '>' => {
                      match self.next_char(){
-                         '=' => self.add_token(TokenType::GREATER_EQUAL, Some(">=")),
+                         '=' => {self.add_token(TokenType::GREATER_EQUAL, Some(">=")); self.get_char();},
                          _ => self.add_token(TokenType::GREATER, Some(">")),
                      }
                  },
