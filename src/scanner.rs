@@ -119,6 +119,35 @@ impl Scanner{
         return self.get_char();
     }
 
+    /*
+     * Lex string, starting from a double quote to the end of the quotation
+     * use peek in a while loop with condition if the end is not met, searching for the closing
+     * quotation mark
+     */
+
+     /* substring method to conveniently deal with tokens that span multiple characters */
+     fn substring(&mut self, start: usize, end: usize) -> String{
+         let substring = &self.source[start..end];
+         self.current = end+1;
+         println!("end: {}", &self.current);
+         substring.iter().collect::<String>()
+     }
+
+     fn lex_string(&mut self) -> Result<String, Box<dyn std::error::Error>>{
+         let start = self.current();
+         while !self.is_at_end() && self.peek() != '"'{
+             self.get_char();
+         }
+
+         if self.is_at_end(){
+             return Err("Unterminated string".into());
+         }
+         let current = self.current();
+         let string = self.substring(start, current-1);
+         // let string = _string.to_string();
+         Ok(string)
+     }
+
     pub fn scan_char(&mut self){
         while(!self.is_at_end()){
             let char = self.get_char();
@@ -163,11 +192,19 @@ impl Scanner{
                          _ => self.add_token(TokenType::GREATER, Some(">")),
                      }
                  },
+                 //String handling for the lexer
+                 '"' => {
+                     match self.lex_string(){
+                         Ok(string) => self.add_token(TokenType::STRING, Some(&string)),
+                         Err(error) => eprintln!("Error occured: {error}"),
+                     }
+                 },
                  /* skipping over some meaningless characters from the scanner source */
-                 ' ' => (),
-                 '\t' => (),
-                 '\r' => (),
-                 _ => invalid_token_err(),
+                 ' ' => continue,
+                 '\t' => continue,
+                 '\r' => continue,
+                 e => invalid_token_err(e),
+
             }
         }
     }
@@ -199,8 +236,8 @@ impl CharType for char{
 }
 
 
-fn invalid_token_err(){
-    eprintln!("Unexpected character input");
+fn invalid_token_err(e: char){
+    eprintln!("Unexpected character input: {e}");
 }
 
 
