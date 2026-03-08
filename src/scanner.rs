@@ -79,10 +79,18 @@ impl Scanner{
         self.current
     }
 
+    fn char(&self, index: usize) -> char{
+        self.source[index]
+    }
+
     pub fn get_char(&mut self) -> char{
         let size = self.current();
         let character = self.source[size];
-        self.current += 1;
+        if self.is_at_end(){
+            self.current = self.current;
+        }else{
+            self.current += 1;
+        }
         character
     }
 
@@ -90,6 +98,7 @@ impl Scanner{
         let token = Token::new(kind, literal);
         self.tokens.push(token);
     }
+
 
     /*
      * I want the functionality to infer the type of token(kind) by looking forward to the next char
@@ -129,7 +138,14 @@ impl Scanner{
      fn substring(&mut self, start: usize, end: usize) -> String{
          let substring = &self.source[start..end];
          self.current = end+1;
-         println!("end: {}", &self.current);
+         // println!("start: {}", start);
+         // println!("end: {}", end);
+         substring.iter().collect::<String>()
+     }
+
+     /* substring for error handling without mutating the current field and thus the source */
+     fn err_substring(&self, start: usize, end: usize)-> String{
+         let substring = &self.source[start..end];
          substring.iter().collect::<String>()
      }
 
@@ -147,6 +163,34 @@ impl Scanner{
          // let string = _string.to_string();
          Ok(string)
      }
+
+     /*
+      * lex number. loop while char is_numeric, calling get_char.
+      * if it encounters a '.'(dot), it shoutld call the get_char method
+      * and loop through the decimal part if the part satisfy is_numeric.
+      *
+      * NOTE: After 8 hours of frustration with the lex number function for an engineering mistake
+      * I made while defining the peek() function which calls self.get_char() method, the numbers where partially
+      * being scanned as the loop consumed a sequence o characters in the loop defnation and the body, thus some
+      * chars were ignored as current jumped in an arbitrary manner. The get_char() method modifies the current
+      * index field in the scanner, thus calling it in peek() also modifies the current index. Thus in a single
+      * loop does the current field get modified twice. This is crazy!!@ (~^~). The amount of diagrammic representation
+      * I've done, DAMN!!! I had to write the char() method which does not modify but simply returns the char at the current
+      * index.
+      */
+
+
+      fn lex_number(&mut self) -> String /* Box<dyn std::error::Error>> */{
+          let start = self.current()-1;
+          while self.char(self.current()).is_numeric(){
+              self.get_char();
+          }
+
+          let substr = self.substring(start, self.current());
+          substr
+
+
+    }
 
     pub fn scan_char(&mut self){
         while(!self.is_at_end()){
@@ -199,11 +243,24 @@ impl Scanner{
                          Err(error) => eprintln!("Error occured: {error}"),
                      }
                  },
-                 /* skipping over some meaningless characters from the scanner source */
-                 ' ' => continue,
-                 '\t' => continue,
-                 '\r' => continue,
-                 e => invalid_token_err(e),
+
+                 '\n' => continue,
+                 c => {
+
+                     /* skipping over some meaningless characters from the scanner source */
+                     if c.is_whitespace(){
+                         continue
+                     }
+                     //deal with a sequence of numbers rather than one number at a time
+                     if c.is_numeric() {
+                         let substr = self.lex_number();
+                         self.add_token(TokenType::NUMBER, Some(&substr));
+                         // match substr{
+                         //     Ok(substr) => self.add_token(TokenType::NUMBER, Some(&substr)),
+                         //     Err(error) => eprintln!("Error occured: {error}"),
+                         // }
+                     }
+                 },
 
             }
         }
@@ -219,6 +276,7 @@ trait CharType {
     fn is_alphabetic(c: char) -> bool;
     fn is_numeric(c: char) -> bool;
     fn is_alphanumeric(c: char) -> bool;
+    fn is_whitespace(c: char) -> bool;
 }
 
 impl CharType for char{
@@ -233,11 +291,17 @@ impl CharType for char{
     fn is_alphanumeric(c: char) -> bool{
         c.is_alphabetic() || c.is_numeric()
     }
+
+    fn is_whitespace(c: char) -> bool{
+        c == '\n' || c == '\r' || c == ' ' || c == '\t'
+    }
 }
 
 
-fn invalid_token_err(e: char){
-    eprintln!("Unexpected character input: {e}");
+fn invalid_token_err(scanner: &Scanner){
+    let current = scanner.current();
+    let substring = scanner.err_substring(current, current);
+    eprintln!("Unexpected character input: {substring}");
 }
 
 
