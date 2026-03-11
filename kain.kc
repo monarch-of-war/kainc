@@ -1,3 +1,15 @@
-//12312 12 "morris" =+-=/!!== >= <= < >
-morris david mori6mahugu
-and moris or get class key, super
+#first program in kain
+var name = "morris"
+var age = 19
+
+func print_name(name, age){
+    return "My name is {name} and I am {age} years old"
+}
+
+func hello_world(){
+    return "Hello world"
+}
+
+func main(){
+    print("{hello_world()}. {print_name()}")
+}

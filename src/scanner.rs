@@ -1,5 +1,7 @@
 /* kain-interpreter/src/scanner.rs */
-
+#![allow(dead_code)]
+#![allow(non_camel_case_types)]
+#![allow(unused_imports)]
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -255,7 +257,7 @@ impl Scanner {
 
     fn lex_identifier(&mut self) -> String {
         let start = self.current() - 1;
-        while self.char(self.current()).is_alphanumeric() {
+        while char::is_alphanum(self.char(self.current())) {
             self.get_char();
         }
 
@@ -332,7 +334,7 @@ impl Scanner {
                         //     Err(error) => eprintln!("Error occured: {error}"),
                         // }
                     }
-                    if c.is_alphabetic() {
+                    if char::is_alpha(c) {
                         let substr = self.lex_identifier();
                         let key_word = KEYWORD.get().unwrap();
                         if let Some(value) = key_word.get(&substr) {
@@ -352,23 +354,23 @@ impl Scanner {
 }
 
 trait CharType {
-    fn is_alphabetic(c: char) -> bool;
-    fn is_numeric(c: char) -> bool;
-    fn is_alphanumeric(c: char) -> bool;
+    fn is_alpha(c: char) -> bool;
+    fn is_num(c: char) -> bool;
+    fn is_alphanum(c: char) -> bool;
     fn is_whitespace(c: char) -> bool;
 }
 
 impl CharType for char {
-    fn is_alphabetic(c: char) -> bool {
+    fn is_alpha(c: char) -> bool {
         (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c == '_')
     }
 
-    fn is_numeric(c: char) -> bool {
+    fn is_num(c: char) -> bool {
         (c >= '0') && (c <= '9')
     }
 
-    fn is_alphanumeric(c: char) -> bool {
-        c.is_alphabetic() || c.is_numeric()
+    fn is_alphanum(c: char) -> bool {
+        char::is_alpha(c) || char::is_num(c)
     }
 
     fn is_whitespace(c: char) -> bool {
