@@ -115,4 +115,128 @@ impl Parser {
 
         Ok(expr)
     }
+
+    // comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+    fn comparison(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        let mut expr = self.term()?;
+        while self.match_token(&[GREATER, GREATER_EQUAL, LESS, LESS_EQUAL]) {
+            let operator = self.previous();
+            let right = self.term()?;
+            expr = Expression::Binary(Box::new(expr), operator, Box::new(right));
+        }
+        Ok(expr)
+    }
+
+    // term           → factor ( ( "-" | "+" ) factor )* ;
+    fn term(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        let mut expr = self.factor()?;
+        while self.match_token(&[MINUS, PLUS]) {
+            let operator = self.previous();
+            let right = self.factor()?;
+            expr = Expression::Binary(Box::new(expr), operator, Box::new(right));
+        }
+
+        Ok(expr)
+    }
+
+    // factor         → unary ( ( "/" | "*" ) unary )* ;
+    fn factor(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        let mut expr = self.unary()?;
+        while self.match_token(&[SLASH, STAR]) {
+            let operator = self.previous();
+            let right = self.unary()?;
+            expr = Expression::Binary(Box::new(expr), operator, Box::new(right));
+        }
+
+        Ok(expr)
+    }
+
+    // unary          → ( "!" | "-" ) unary | primary ;
+    fn unary(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        if self.match_token(&[BANG, MINUS]) {
+            let operator = self.previous();
+            let right = self.unary()?;
+            return Ok(Expression::Unary(operator, Box::new(right)));
+        }
+
+        return self.primary();
+    }
+
+    // primary → NUMBER | STRING | "true" | "false" | "nil"
+    //                | IDENTIFIER | "(" expression ")" ;
+    fn primary(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        if self.match_token(&[TRUE]) {
+            return Ok(Expression::Literal(LiteralValue::Bool(true)));
+        }
+        if self.match_token(&[FALSE]) {
+            return Ok(Expression::Literal(LiteralValue::Bool(false)));
+        }
+
+        if self.match_token(&[STRING, NUMBER]) {
+            // wanted a wa to use a closure to get for me a token that has its literal as a string from options
+            return Ok(Expression::Literal(LiteralValue::String(
+                self.previous().literal.unwrap(),
+            )));
+        }
+
+        if self.match_token(&[LEFT_PAREN]) {
+            let expr = self.expression()?;
+            let _ = self.consume(&RIGHT_PAREN, "Expected ')' after expression");
+            return Ok(Expression::Grouping(Box::new(expr)));
+        }
+
+        return Err("Could not parse the given input expression".into());
+    }
+
+    fn consume(
+        &mut self,
+        token_type: &TokenType,
+        message: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        if self.check(token_type) {
+            self.advance();
+            Ok(())
+        } else {
+            return Err(message.into());
+        }
+    }
+
+    fn match_token(&mut self, types: &[TokenType]) -> bool {
+        //I do not know for now if the return will close the whole function or its a yielded value
+        // for each loop of values t:TokenType in iterator types:&[TokenType]
+        // that can be ANDed for the final return of the function
+        for t in types {
+            if self.check(&t) {
+                self.advance();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    fn check(&mut self, t: &TokenType) -> bool {
+        if self.is_at_end() {
+            return false;
+        }
+
+        &self.peek().kind == t
+    }
+
+    fn advance(&mut self) {
+        self.current += 1;
+    }
+
+    fn peek(&self) -> &Token {
+        &self.tokens[self.current]
+    }
+
+    fn previous(&self) -> Token {
+        let current = self.current - 1;
+        self.tokens[current].clone()
+    }
+
+    fn is_at_end(&mut self) -> bool {
+        self.tokens[self.current].kind == TokenType::EOF
+    }
 }
