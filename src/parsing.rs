@@ -100,3 +100,19 @@ enum Expression {
     Literal(LiteralValue),
     Grouping(Box<Expression>),
 }
+impl Parser {
+    fn expression(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        self.equality()
+    }
+
+    fn equality(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        let mut expr = self.comparison()?;
+        while self.match_token(&[BANG_EQUAL, EQUAL_EQUAL]) {
+            let operator = self.previous();
+            let right = self.comparison()?;
+            expr = Expression::Binary(Box::new(expr), operator, Box::new(right));
+        }
+
+        Ok(expr)
+    }
+}
