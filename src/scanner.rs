@@ -211,7 +211,7 @@ impl Scanner {
     /* substring method to conveniently deal with tokens that span multiple characters */
     fn substring(&mut self, start: usize, end: usize) -> String {
         let substring = &self.source[start..end];
-        self.current = end + 1;
+        // self.current = end + 1;
         // println!("start: {}", start);
         // println!("end: {}", end);
         substring.iter().collect::<String>()
@@ -274,7 +274,7 @@ impl Scanner {
     }
 
     pub fn scan_char(&mut self) {
-        while (!self.is_at_end()) {
+        while !self.is_at_end() {
             let char = self.get_char();
             match char {
                 '(' => self.add_token(TokenType::LEFT_PAREN, Some("(")),
@@ -330,7 +330,7 @@ impl Scanner {
                 '\n' => continue,
                 c => {
                     /* skipping over some meaningless characters from the scanner source */
-                    if c.is_whitespace() {
+                    if char::is_whitespace(c) {
                         continue;
                     }
 

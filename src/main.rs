@@ -37,9 +37,12 @@ fn main() {
                 scan.scan_char();
                 println!("{}", &scan);
 
-                let parser = Parser::new(&scan);
+                let mut parser = Parser::new(&scan);
 
-                println!("{:#?}", parser);
+                match parser.parse() {
+                    Ok(res) => println!("Parser Expression AST: {res}"),
+                    Err(error) => eprintln!("Error occured: {error}"),
+                }
             }
             Err(err) => eprintln!("Error: {err}"),
         }

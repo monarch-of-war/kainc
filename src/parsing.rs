@@ -70,6 +70,7 @@
 #![allow(unused_imports)]
 
 use crate::scanner::{Scanner, Token, TokenType, TokenType::*};
+use std::fmt::{self, write};
 
 #[derive(Debug)]
 pub struct Parser {
@@ -88,20 +89,38 @@ pub struct Parser {
 // literal        → NUMBER | STRING | "true" | "false" | "nil"
 //                | IDENTIFIER | "(" expression ")" ;
 
-enum LiteralValue {
+#[derive(Debug)]
+pub enum LiteralValue {
     Number(f32),
     String(String),
     Bool(bool),
     Nil,
 }
 
-enum Expression {
+pub enum Expression {
     Binary(Box<Expression>, Token, Box<Expression>),
     Unary(Token, Box<Expression>),
     Literal(LiteralValue),
     Grouping(Box<Expression>),
     Variable(String),
 }
+
+impl fmt::Display for Expression {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Expression::Binary(left, op, right) => {
+                write!(f, "({} {} {})", left, op.literal.as_ref().unwrap(), right)
+            }
+            Expression::Grouping(grp) => write!(f, "group ({})", grp),
+            Expression::Literal(lit) => write!(f, "{:?}", lit),
+            Expression::Variable(var) => write!(f, "var {}", var),
+            Expression::Unary(op, right) => {
+                write!(f, "({} {})", op.literal.as_ref().unwrap(), right)
+            }
+        }
+    }
+}
+
 impl Parser {
     pub fn new(scanner: &Scanner) -> Self {
         Self {
@@ -197,8 +216,11 @@ impl Parser {
 
         if self.match_token(&[LEFT_PAREN]) {
             let expr = self.expression()?;
-            let _ = self.consume(&RIGHT_PAREN, "Expected ')' after expression");
-            return Ok(Expression::Grouping(Box::new(expr)));
+            let consumation = self.consume(&RIGHT_PAREN, "Expected ')' after expression");
+            match consumation {
+                Ok(_) => return Ok(Expression::Grouping(Box::new(expr))),
+                Err(error) => return Err(error),
+            }
         }
 
         return Err("Could not parse the given input expression".into());
