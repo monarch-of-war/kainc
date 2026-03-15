@@ -1,13 +1,16 @@
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 #![allow(unused_imports)]
+#![allow(unused_variables)]
 
 pub mod parsing;
 pub mod scanner;
 
 use std::fs::{self};
 // use std::path::{PathBuf};
-use scanner::Scanner;
+
+// use parsing::test_expression;
+use scanner::{Scanner, Token, TokenType};
 use std::env;
 
 pub fn handle_cmd_error(size: usize) {
@@ -31,9 +34,11 @@ fn main() {
                 let mut scan = Scanner::new(file);
                 // println!("{:#?}", &scan);
                 scan.scan_char();
-                println!("{:#?}", scan);
+                println!("{}", scan);
             }
             Err(err) => eprintln!("Error: {err}"),
         }
     }
+
+    // let _ = test_expression();
 }

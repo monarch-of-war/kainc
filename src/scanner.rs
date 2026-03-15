@@ -6,7 +6,7 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
     // Single-character tokens.
     LEFT_PAREN,
@@ -59,11 +59,11 @@ pub enum TokenType {
     EOF,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Token {
-    kind: TokenType,
+    pub kind: TokenType,
     /*lexeme: String,*/
-    literal: Option<String>,
+    pub literal: Option<String>,
     //line: usize,
 }
 
@@ -98,12 +98,20 @@ impl Token {
             format!("{:?}", self.kind /*self.lexeme*/)
         }
     }
+
+    pub fn raw_string(&self) -> String {
+        if let Some(literal) = &self.literal {
+            format!("{}", /*self.lexeme*/ literal)
+        } else {
+            format!("NONE" /*self.lexeme*/)
+        }
+    }
 }
 
 #[derive(Debug)]
 pub struct Scanner {
     source: Vec<char>,
-    tokens: Vec<Token>,
+    pub tokens: Vec<Token>,
     current: usize,
 }
 
@@ -325,6 +333,7 @@ impl Scanner {
                     if c.is_whitespace() {
                         continue;
                     }
+
                     //deal with a sequence of numbers rather than one number at a time
                     if c.is_numeric() {
                         let substr = self.lex_number();
@@ -346,6 +355,8 @@ impl Scanner {
                 }
             }
         }
+
+        self.add_token(TokenType::EOF, Some("EOF"));
     }
 
     fn is_at_end(&self) -> bool {
@@ -390,3 +401,10 @@ fn invalid_token_err(scanner: &Scanner) {
 //         todo!()
 //     }
 // }
+
+use std::fmt::Display;
+impl Display for Scanner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:#?}", self.tokens)
+    }
+}
