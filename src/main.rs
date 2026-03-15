@@ -10,6 +10,7 @@ use std::fs::{self};
 // use std::path::{PathBuf};
 
 // use parsing::test_expression;
+use parsing::Parser;
 use scanner::{Scanner, Token, TokenType};
 use std::env;
 
@@ -34,7 +35,11 @@ fn main() {
                 let mut scan = Scanner::new(file);
                 // println!("{:#?}", &scan);
                 scan.scan_char();
-                println!("{}", scan);
+                println!("{}", &scan);
+
+                let parser = Parser::new(&scan);
+
+                println!("{:#?}", parser);
             }
             Err(err) => eprintln!("Error: {err}"),
         }

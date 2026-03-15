@@ -71,7 +71,8 @@
 
 use crate::scanner::{Scanner, Token, TokenType, TokenType::*};
 
-struct Parser {
+#[derive(Debug)]
+pub struct Parser {
     tokens: Vec<Token>,
     current: usize,
 }
@@ -99,8 +100,15 @@ enum Expression {
     Unary(Token, Box<Expression>),
     Literal(LiteralValue),
     Grouping(Box<Expression>),
+    Variable(String),
 }
 impl Parser {
+    pub fn new(scanner: &Scanner) -> Self {
+        Self {
+            tokens: scanner.tokens.clone(),
+            current: 0,
+        }
+    }
     fn expression(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
         self.equality()
     }
@@ -172,6 +180,14 @@ impl Parser {
             return Ok(Expression::Literal(LiteralValue::Bool(false)));
         }
 
+        if self.match_token(&[NIL]) {
+            return Ok(Expression::Literal(LiteralValue::Nil));
+        }
+
+        if self.match_token(&[IDENTIFIER]) {
+            return Ok(Expression::Variable(self.previous().literal.unwrap()));
+        }
+
         if self.match_token(&[STRING, NUMBER]) {
             // wanted a wa to use a closure to get for me a token that has its literal as a string from options
             return Ok(Expression::Literal(LiteralValue::String(
@@ -238,5 +254,9 @@ impl Parser {
 
     fn is_at_end(&mut self) -> bool {
         self.tokens[self.current].kind == TokenType::EOF
+    }
+
+    pub fn parse(&mut self) -> Result<Expression, Box<dyn std::error::Error>> {
+        self.expression()
     }
 }
